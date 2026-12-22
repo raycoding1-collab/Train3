@@ -1,0 +1,6 @@
+out/
+*.blend
+*.blend1
+*.exr
+__pycache__/
+refs/
