@@ -49,7 +49,9 @@ def track(mt, x0, x1, rng, near=None, frost=1.0):
             bm = bmesh.new()
             for _ in range(13): v = rng.normal(size=3); v /= np.linalg.norm(v); bm.verts.new(v*[1.15, .9, .75]*rng.uniform(.8, 1.05))
             bmesh.ops.convex_hull(bm, input=bm.verts); [bm.verts.remove(v) for v in [v for v in bm.verts if not v.link_faces]]; bmesh.ops.bevel(bm, geom=list(bm.edges), offset=.06, segments=1, affect='EDGES'); m = bpy.data.meshes.new('stone'); bm.to_mesh(m); bm.free(); m.materials.append(st.m); lib.append(m)
-        n = int((near[1]-near[0])*near[2]); x = rng.uniform(near[0], near[1], n); o = rng.uniform(near[3], near[4], n); z = np.interp(o, [p[0] for p in prof], [p[1] for p in prof])
+        x = []; o = []
+        for q in ([near] if not isinstance(near[0], tuple) else near): k = int((q[1]-q[0])*q[2]); x.append(rng.uniform(q[0], q[1], k)); o.append(rng.uniform(q[3], q[4], k))
+        x, o = np.concatenate(x), np.concatenate(o); z = np.interp(o, [p[0] for p in prof], [p[1] for p in prof])
         for a, b, c in zip(x, o, z):
             dr = min(abs(b-t-g) for t in (T1, T2) for g in (-.7535, .7535)); 
             if dr < .085: continue

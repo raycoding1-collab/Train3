@@ -12,8 +12,8 @@ def pchip(x, y, q):
     return (2*t**3-3*t**2+1)*y[i]+(t**3-2*t**2+t)*h[i]*m[i]+(-2*t**3+3*t**2)*y[i+1]+(t**3-t**2)*h[i]*m[i+1]
 
 S   = [0,   .06, .18, .40, .80, 1.3, 2.0, 2.8, 3.6, 4.6, 5.8, 7.2, 22.]
-TOP = [.97, 1.12,1.25,1.41,1.62,1.84,2.17,2.62,3.09,3.57,3.89,4.02,4.03]
-BOT = [.93, .76, .62, .49, .37, .30, .27, .27, .27, .27, .27, .27, .27]
+TOP = [.947,1.12,1.25,1.41,1.62,1.84,2.17,2.62,3.09,3.57,3.89,4.02,4.03]
+BOT = [.943,.76, .62, .49, .37, .30, .27, .27, .27, .27, .27, .27, .27]
 WID = [.004,.27, .49, .71, .935,1.10,1.245,1.34, 1.39,1.405,1.407,1.407,1.407]
 MID = [.96, .95, .94, .94, .96, 1.00,1.08,1.20,1.34,1.48,1.56,1.60,1.60]
 NU  = [2.0, 2.0, 2.05,2.1, 2.15,2.2, 2.25,2.3, 2.45,2.7, 3.0, 3.2, 3.2]
@@ -120,9 +120,9 @@ def body_mat(dirn, frost=.0, L=10.0, color=(.50, .52, .55)):
         return k.outputs[2]
     # dirt: brake-dust brown low down, streaks swept back by the airflow, insects and salt on the nose
     streak = m.ramp(m.noise(3.2, 8, .68, (.22, 3, 3.4), .4), [(.42, .0), (.74, 1.)]); low = n.new('ShaderNodeMapRange'); low.inputs[1].default_value = 1.7; low.inputs[2].default_value = .3; l.new(Z, low.inputs[0])
-    grime = math_('ADD', math_('MULTIPLY', streak, .34), math_('MULTIPLY', low.outputs[0], math_('ADD', .30, math_('MULTIPLY', m.ramp(m.noise(6, 8, .7), [(.35, 0.), (.7, 1.)]), .55))))
+    grime = math_('ADD', math_('MULTIPLY', streak, .34), math_('MULTIPLY', low.outputs[0], math_('ADD', .12, math_('MULTIPLY', m.ramp(m.noise(6, 8, .7), [(.35, 0.), (.7, 1.)]), .42))))
     spk = m.ramp(m.noise(85, 3, .5), [(.70, 0.), (.76, 1.)]); nose = n.new('ShaderNodeMapRange'); nose.inputs[1].default_value = -2.8; nose.inputs[2].default_value = -.1; l.new(X, nose.inputs[0]); grime = math_('ADD', grime, math_('MULTIPLY', math_('MULTIPLY', spk, nose.outputs[0]), .7)); grime = math_('MINIMUM', grime, .92)
-    col = mix(dark, color, (.035, .040, .050)); col = mix(grime, col, (.105, .088, .072)); wv = n.new('ShaderNodeTexWave'); wv.bands_direction = 'Z'; wv.inputs['Scale'].default_value = 9; l.new(m.co, wv.inputs[0])
+    col = mix(dark, color, (.018, .021, .028)); col = mix(grime, col, (.105, .088, .072)); wv = n.new('ShaderNodeTexWave'); wv.bands_direction = 'Z'; wv.inputs['Scale'].default_value = 9; l.new(m.co, wv.inputs[0])
     col = mix(math_('MULTIPLY', gr, math_('GREATER_THAN', wv.outputs[1], .45)), col, (.008, .008, .009)); col = mix(gap, col, (.006, .006, .007)); m.set('Base Color', col)
     m.set('Roughness', math_('ADD', .20, math_('MULTIPLY', grime, .55)))
     # subtle waviness of the skin, orange peel, recessed gaps
@@ -134,7 +134,7 @@ def body_mat(dirn, frost=.0, L=10.0, color=(.50, .52, .55)):
         # rime: builds where air stagnates (faces ahead), breaks up into patches further back
         ram = n.new('ShaderNodeMapRange'); ram.inputs[1].default_value = .02; ram.inputs[2].default_value = .85; l.new(nx.outputs[0], ram.inputs[0]); rn = math_('ADD', math_('MULTIPLY', m.noise(7, 10, .72, None, .5), 1.0), math_('MULTIPLY', m.noise(46, 6, .7), .35)); f = math_('SUBTRACT', math_('ADD', math_('MULTIPLY', math_('POWER', ram.outputs[0], 1.5), .80*frost), rn), 1.02); fm = n.new('ShaderNodeMapRange'); fm.inputs[1].default_value = .0; fm.inputs[2].default_value = .22; l.new(f, fm.inputs[0])
         r = n.new('ShaderNodeBsdfPrincipled'); r.inputs['Base Color'].default_value = (.80, .85, .90, 1); r.inputs['Roughness'].default_value = .85; r.inputs['Subsurface Weight'].default_value = .5; r.inputs['Subsurface Scale'].default_value = .006; rb = n.new('ShaderNodeBump'); rb.inputs['Strength'].default_value = .9; rb.inputs['Distance'].default_value = .010; l.new(math_('ADD', fm.outputs[0], math_('MULTIPLY', m.noise(190, 6, .75), .55)), rb.inputs['Height']); l.new(rb.outputs[0], r.inputs['Normal'])
-        z = n.new('ShaderNodeMixShader'); clr = math_('SUBTRACT', 1.0, math_('MULTIPLY', math_('MAXIMUM', glass, lamp), .93)); film = math_('MULTIPLY', m.ramp(m.noise(11, 8, .7, (.3, 1, 1)), [(.40, .02), (.75, .17)]), frost)
+        z = n.new('ShaderNodeMixShader'); clr = math_('SUBTRACT', 1.0, math_('MULTIPLY', math_('MAXIMUM', glass, lamp), .93)); film = math_('MULTIPLY', m.ramp(m.noise(11, 8, .7, (.3, 1, 1)), [(.40, .02), (.75, .08)]), frost)
         l.new(math_('MULTIPLY', math_('MAXIMUM', math_('MULTIPLY', fm.outputs[0], .93), film), clr), z.inputs[0]); l.new(last, z.inputs[1]); l.new(r.outputs[0], z.inputs[2]); last = z.outputs[0]
     ins = n.new('ShaderNodeBsdfDiffuse'); ins.inputs[0].default_value = (.030, .031, .034, 1); q = n.new('ShaderNodeMixShader')
     l.new(math_('MULTIPLY', geo.outputs['Backfacing'], math_('SUBTRACT', 1.0, math_('MAXIMUM', glass, lamp))), q.inputs[0]); l.new(last, q.inputs[1]); l.new(ins.outputs[0], q.inputs[2]); l.new(q.outputs[0], m.out.inputs[0]); return m.m

@@ -8,7 +8,7 @@ P0 = set(sc.objects); power_car(mt, os.path.dirname(out)+'/maps', D, frost=1.0, 
 hullo = [o for o in sc.objects if o.name.startswith('nose')]
 for o in set(sc.objects)-P0-{e}: o.parent = e
 e.location = (0, T1, 0); bpy.context.view_layer.update()
-track(mt, -90, 30, rng, near=(-10, 4, int(3000*min(1, D/.6)), -3.6, 3.6)); catenary(mt, -250, 160, 54, -8.5, detail=True, ice=False)
+track(mt, -90, 30, rng, near=((-10, 4, int(3000*min(1, D/.6)), -3.6, 3.6), (-26, 3, int(1500*min(1, D/.6)), -6.6, -3.6))); catenary(mt, -250, 160, 54, -8.5, detail=True, ice=False)
 # rime feathers on the leading surfaces, growing into the wind
 P, N = surface_points(hullo, 60000, rng, lambda n, c: np.clip(n[:, 0]*1.35-.22, 0, 1)**1.3*(c[:, 0] > -3.4), int(420000*D/.6)); c = np.array([noise.noise(Vector(p*6))+.5*noise.noise(Vector(p*19)) for p in P])
 ws = (P[:, 0] < -2.05) & (np.abs(P[:, 1]-T1) < .80) & (P[:, 2] > 2.0); lampz = (P[:, 0] < -.68) & (P[:, 0] > -1.75) & (P[:, 2] > 1.16) & (P[:, 2] < 1.60) & (np.abs(P[:, 1]-T1) > .55)
@@ -34,11 +34,11 @@ def ramp(fac, stops):
     for x, (p, c) in zip(el, stops): x.position = p; x.color = (*c, 1)
     nt.links.new(fac, r.inputs[0]); return r.outputs[0]
 z = nt.nodes.new('ShaderNodeMath'); z.operation = 'MULTIPLY_ADD'; z.inputs[1].default_value = .5; z.inputs[2].default_value = .5; nt.links.new(sp.outputs[2], z.inputs[0])
-cool = ramp(z.outputs[0], [(.0, (.03, .035, .045)), (.49, (.20, .235, .30)), (.54, (.27, .33, .44)), (.68, (.17, .235, .37)), (1., (.085, .13, .24))]); warm = ramp(z.outputs[0], [(.0, (.05, .04, .04)), (.495, (1.25, .62, .40)), (.525, (1.15, .60, .42)), (.60, (.42, .32, .36)), (.80, (.12, .16, .27))])
-dt = nt.nodes.new('ShaderNodeVectorMath'); dt.operation = 'DOT_PRODUCT'; dt.inputs[1].default_value = Vector((-.15, .99, 0)); nt.links.new(tc.outputs['Generated'], dt.inputs[0]); mr = nt.nodes.new('ShaderNodeMapRange'); mr.interpolation_type = 'SMOOTHSTEP'; mr.inputs[1].default_value = -.15; mr.inputs[2].default_value = 1.; nt.links.new(dt.outputs['Value'], mr.inputs[0])
-mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; nt.links.new(mr.outputs[0], mx.inputs[0]); nt.links.new(cool, mx.inputs[6]); nt.links.new(warm, mx.inputs[7]); nt.links.new(mx.outputs[2], bg.inputs[0]); bg.inputs[1].default_value = 1.0
-light('SUN', (0, 0, 40), 3.4, (1.0, .56, .34), .03, target=(-13, -36, 34.8))
-fm = bpy.data.materials.new('fog'); fm.use_nodes = True; t = fm.node_tree; t.nodes.clear(); v = t.nodes.new('ShaderNodeVolumePrincipled'); o_ = t.nodes.new('ShaderNodeOutputMaterial'); t.links.new(v.outputs[0], o_.inputs['Volume']); v.inputs['Color'].default_value = (.95, .97, 1, 1); v.inputs['Anisotropy'].default_value = .5; v.inputs['Density'].default_value = float(os.environ.get('FOG', .0065))
+cool = ramp(z.outputs[0], [(.0, (.03, .035, .045)), (.49, (.20, .235, .30)), (.54, (.27, .33, .44)), (.68, (.17, .235, .37)), (1., (.085, .13, .24))]); warm = ramp(z.outputs[0], [(.0, (.05, .04, .04)), (.495, (1.0, .60, .50)), (.525, (.95, .58, .52)), (.60, (.42, .32, .36)), (.80, (.12, .16, .27))])
+dt = nt.nodes.new('ShaderNodeVectorMath'); dt.operation = 'DOT_PRODUCT'; dt.inputs[1].default_value = Vector((.10, .995, 0)); nt.links.new(tc.outputs['Generated'], dt.inputs[0]); mr = nt.nodes.new('ShaderNodeMapRange'); mr.interpolation_type = 'SMOOTHSTEP'; mr.inputs[1].default_value = -.15; mr.inputs[2].default_value = 1.; nt.links.new(dt.outputs['Value'], mr.inputs[0])
+mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; nt.links.new(mr.outputs[0], mx.inputs[0]); nt.links.new(cool, mx.inputs[6]); nt.links.new(warm, mx.inputs[7]); nt.links.new(mx.outputs[2], bg.inputs[0]); bg.inputs[1].default_value = .80
+light('SUN', (0, 0, 40), 13.0, (1.0, .66, .46), .02, target=(-22, -33, 34.6))
+fm = bpy.data.materials.new('fog'); fm.use_nodes = True; t = fm.node_tree; t.nodes.clear(); v = t.nodes.new('ShaderNodeVolumePrincipled'); o_ = t.nodes.new('ShaderNodeOutputMaterial'); t.links.new(v.outputs[0], o_.inputs['Volume']); v.inputs['Color'].default_value = (.95, .97, 1, 1); v.inputs['Anisotropy'].default_value = .5; v.inputs['Density'].default_value = float(os.environ.get('FOG', .0045))
 f = box('fog', (-110, 45, 14), (330, 220, 34), fm, 0); f.modifiers.clear(); sc.cycles.volume_bounces = 1; sc.cycles.max_bounces = 7; sc.cycles.transmission_bounces = 6
 cam = (8.9, T1-4.7, 1.62); camera(cam, (-2.35, T1+.05, 1.78), 62, 8, (-1.2, T1-.75, 1.4), .006)
 sc.render.filepath = out; bpy.ops.render.render(write_still=True)
