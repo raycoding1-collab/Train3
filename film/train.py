@@ -132,9 +132,10 @@ def body_mat(dirn, frost=.0, L=10.0, color=(.50, .52, .55)):
     tint = mix(lamp, (.34, .38, .39), (.93, .94, .95)); l.new(tint, tr.inputs[0]); s = n.new('ShaderNodeMixShader'); l.new(math_('MULTIPLY', math_('MAXIMUM', glass, lamp), math_('SUBTRACT', 1.0, gap)), s.inputs[0]); l.new(m.b.outputs[0], s.inputs[1]); l.new(gm.outputs[0], s.inputs[2]); last = s.outputs[0]
     if frost:
         # rime: builds where air stagnates (faces ahead), breaks up into patches further back
-        ram = n.new('ShaderNodeMapRange'); ram.inputs[1].default_value = .02; ram.inputs[2].default_value = .85; l.new(nx.outputs[0], ram.inputs[0]); rn = math_('ADD', math_('MULTIPLY', m.noise(7, 10, .72, None, .5), 1.0), math_('MULTIPLY', m.noise(46, 6, .7), .35)); f = math_('SUBTRACT', math_('ADD', math_('MULTIPLY', ram.outputs[0], .62*frost), rn), .86); fm = n.new('ShaderNodeMapRange'); fm.inputs[1].default_value = .0; fm.inputs[2].default_value = .22; l.new(f, fm.inputs[0])
+        ram = n.new('ShaderNodeMapRange'); ram.inputs[1].default_value = .02; ram.inputs[2].default_value = .85; l.new(nx.outputs[0], ram.inputs[0]); rn = math_('ADD', math_('MULTIPLY', m.noise(7, 10, .72, None, .5), 1.0), math_('MULTIPLY', m.noise(46, 6, .7), .35)); f = math_('SUBTRACT', math_('ADD', math_('MULTIPLY', math_('POWER', ram.outputs[0], 1.5), .80*frost), rn), 1.02); fm = n.new('ShaderNodeMapRange'); fm.inputs[1].default_value = .0; fm.inputs[2].default_value = .22; l.new(f, fm.inputs[0])
         r = n.new('ShaderNodeBsdfPrincipled'); r.inputs['Base Color'].default_value = (.80, .85, .90, 1); r.inputs['Roughness'].default_value = .85; r.inputs['Subsurface Weight'].default_value = .5; r.inputs['Subsurface Scale'].default_value = .006; rb = n.new('ShaderNodeBump'); rb.inputs['Strength'].default_value = .9; rb.inputs['Distance'].default_value = .010; l.new(math_('ADD', fm.outputs[0], math_('MULTIPLY', m.noise(190, 6, .75), .55)), rb.inputs['Height']); l.new(rb.outputs[0], r.inputs['Normal'])
-        z = n.new('ShaderNodeMixShader'); l.new(math_('MULTIPLY', fm.outputs[0], .93), z.inputs[0]); l.new(last, z.inputs[1]); l.new(r.outputs[0], z.inputs[2]); last = z.outputs[0]
+        z = n.new('ShaderNodeMixShader'); clr = math_('SUBTRACT', 1.0, math_('MULTIPLY', math_('MAXIMUM', glass, lamp), .93)); film = math_('MULTIPLY', m.ramp(m.noise(11, 8, .7, (.3, 1, 1)), [(.40, .02), (.75, .17)]), frost)
+        l.new(math_('MULTIPLY', math_('MAXIMUM', math_('MULTIPLY', fm.outputs[0], .93), film), clr), z.inputs[0]); l.new(last, z.inputs[1]); l.new(r.outputs[0], z.inputs[2]); last = z.outputs[0]
     ins = n.new('ShaderNodeBsdfDiffuse'); ins.inputs[0].default_value = (.030, .031, .034, 1); q = n.new('ShaderNodeMixShader')
     l.new(math_('MULTIPLY', geo.outputs['Backfacing'], math_('SUBTRACT', 1.0, math_('MAXIMUM', glass, lamp))), q.inputs[0]); l.new(last, q.inputs[1]); l.new(ins.outputs[0], q.inputs[2]); l.new(q.outputs[0], m.out.inputs[0]); return m.m
 
@@ -153,7 +154,7 @@ def lamps(mt, on=1.0, warm=(1.0, .95, .86)):
     for s in (-1, 1):
         for u, z, r, p in ((.93, 1.285, .058, 1.), (1.14, 1.345, .054, .8), (1.36, 1.425, .036, .0)):
             c = Vector((-u-.13, s*(side_y(u+.13, z)-.105), z)); f = c+Vector((.085, s*.004, -.004)); P += [cyl('refl', c, f, r, ref, 40), cyl('ring', f, f+Vector((.010, 0, 0)), r*1.12, hb, 40)]
-            P.append(cyl('led', f+Vector((.010, 0, 0)), f+Vector((.014, 0, 0)), r*.86, emission('led', warm, 900*p*on+.02), 40))
+            P += [cyl('bulb', f+Vector((-.012, 0, 0)), f+Vector((.0145, 0, 0)), r*.46, emission('led', warm, 900*p*on+.02), 40), cyl('rim', f+Vector((.008, 0, 0)), f+Vector((.0125, 0, 0)), r*.98, M('lens', Base_Color=(.35, .36, .38), Metallic=.8, Roughness=.22).m, 40)]
         us = np.linspace(.70, 1.75, 14); V = [(-u, s*(side_y(u, zz)-d), zz) for u in us for z, d in ((1.13, .02), (1.15, .20), (1.62, .20), (1.64, .02)) for zz in (min(z, top_z(u, side_y(u, 1.25)*.80)-.02),)]
         P.append(np_mesh('back', V, [(i*4+j, i*4+j+1, (i+1)*4+j+1, (i+1)*4+j) for i in range(13) for j in range(3)], hb))
     return P
